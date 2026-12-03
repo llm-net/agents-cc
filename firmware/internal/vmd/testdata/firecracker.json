@@ -1,0 +1,46 @@
+{
+  "boot-source": {
+    "kernel_image_path": "/vmlinux",
+    "boot_args": "reboot=k panic=1 8250.nr_uarts=0 quiet net.ifnames=0 ip=10.231.250.2::10.231.250.1:255.255.255.0:ws-demo:eth0:off:10.0.0.53:1.1.1.1"
+  },
+  "drives": [
+    {
+      "drive_id": "system",
+      "path_on_host": "/system.ext4",
+      "is_root_device": true,
+      "is_read_only": false,
+      "cache_type": "Writeback",
+      "io_engine": "Sync"
+    },
+    {
+      "drive_id": "data",
+      "path_on_host": "/data.ext4",
+      "is_root_device": false,
+      "is_read_only": false,
+      "cache_type": "Writeback",
+      "io_engine": "Sync"
+    }
+  ],
+  "machine-config": {
+    "vcpu_count": 4,
+    "mem_size_mib": 8192,
+    "smt": false
+  },
+  "network-interfaces": [
+    {
+      "iface_id": "eth0",
+      "guest_mac": "06:00:0a:e7:fa:02",
+      "host_dev_name": "lgvmabcd1234"
+    }
+  ],
+  "vsock": {
+    "guest_cid": 3,
+    "uds_path": "/v.sock"
+  },
+  "logger": {
+    "log_path": "/firecracker.log",
+    "level": "Info",
+    "show_level": true,
+    "show_log_origin": false
+  }
+}

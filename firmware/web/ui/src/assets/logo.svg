@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="lgpass-title lgpass-desc">
+  <title id="lgpass-title">LLM Gate · 穿行</title>
+  <desc id="lgpass-desc">透明底。左侧三条绿色速度线，青蓝色箭头从上下两根短柱之间穿过，紧随一枚蓝色箭头；颜色自左向右由绿过渡到蓝。</desc>
+  <!-- 512 网格，图形整体居中；线条为圆头圆角描边，不用渐变与透明度，任何底色上表现一致。 -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M92 203H155M60 256H187M92 309H155" stroke="#00B37A" stroke-width="26"/>
+    <path d="M229 182L303 256L229 330" stroke="#00A2BD" stroke-width="58"/>
+    <path d="M350 182L424 256L350 330" stroke="#0091FF" stroke-width="58"/>
+  </g>
+  <g fill="#00A2BD">
+    <rect x="261" y="29" width="53" height="106" rx="26.5"/>
+    <rect x="261" y="377" width="53" height="106" rx="26.5"/>
+  </g>
+</svg>

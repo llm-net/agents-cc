@@ -1,0 +1,272 @@
+{
+  "instructions": "Agents Gate 任务编排的工具：需求池、任务表与状态机都在设备上，由编排内核按状态机校验每一次调用，非法调用会答错误并说明原因。任务一律用序号 task（界面上的 #seq）指代。你只看得到自己角色能用的工具。",
+  "tools": [
+    {
+      "name": "backlog_list",
+      "description": "列出需求池条目（缺省不含已关闭的）：id、kind、status、标题、正文与来源。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "include_closed": { "type": "boolean", "description": "也列出已关闭的条目" }
+        }
+      }
+    },
+    {
+      "name": "backlog_upsert",
+      "description": "新建（不带 id）或改写（带 id）一条需求。kind：feature / change / bugfix / question / chore；status：collecting（还在收集）/ ready（清楚了，可以写任务书）/ tasked（已建任务）/ closed。source 记下用户原话的摘录。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "title"],
+        "properties": {
+          "id": { "type": "integer", "description": "要改写的条目 id；新建时不填" },
+          "kind": { "type": "string", "enum": ["feature", "change", "bugfix", "question", "chore"] },
+          "status": { "type": "string", "enum": ["collecting", "ready", "tasked", "closed"], "description": "缺省 collecting" },
+          "title": { "type": "string", "description": "一句话标题" },
+          "body": { "type": "string", "description": "需求的详细描述（Markdown）" },
+          "source": { "type": "string", "description": "来源：用户原话的摘录" }
+        }
+      }
+    },
+    {
+      "name": "backlog_close",
+      "description": "关闭一条需求（不做了、已答复、已被别的任务覆盖）。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "integer" },
+          "reason": { "type": "string", "description": "关闭原因（记进正文末尾）" }
+        }
+      }
+    },
+    {
+      "name": "task_create",
+      "description": "写任务书、建任务（进 ready，编排对话随即收到 task_ready）。任务书固定六节：背景、目标、验收标准（可逐条核对）、范围（涉及的目录 / 文件，系统据路径做机械检查，如 `internal/devtask/`、`web/ui/src/**/*.tsx`）、禁区（不得改的东西）、已知假设。执行者不能提问：歧义要在这一步消掉。research 型任务不建分支，报告即成果。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "title", "goal", "acceptance"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["feature", "change", "bugfix", "research", "chore"] },
+          "title": { "type": "string", "description": "至多 80 字" },
+          "background": { "type": "string" },
+          "goal": { "type": "string" },
+          "acceptance": { "type": "array", "items": { "type": "string" }, "description": "验收标准，每条可核对" },
+          "scope": { "type": "array", "items": { "type": "string" }, "description": "范围：目录或文件路径（仓库内相对路径，可用 * 与 **）" },
+          "forbidden": { "type": "array", "items": { "type": "string" }, "description": "禁区：路径或文字说明（如「不抬版本号」）" },
+          "assumptions": { "type": "array", "items": { "type": "string" } },
+          "priority": { "type": "integer", "description": "越大越先派，缺省 0" },
+          "depends_on": { "type": "array", "items": { "type": "integer" }, "description": "依赖的任务序号：它们完成前这个任务不会开始" },
+          "backlog_ids": { "type": "array", "items": { "type": "integer" }, "description": "关联的需求池条目（随之改成 tasked）" }
+        }
+      }
+    },
+    {
+      "name": "tasks_list",
+      "description": "列出任务：序号、状态（及等待的决策）、种类、优先级、执行配置、返修轮次、分支与提交。缺省不含已结束的。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "include_done": { "type": "boolean", "description": "也列出 done / cancelled 的任务" }
+        }
+      }
+    },
+    {
+      "name": "task_get",
+      "description": "看一个任务的全部：任务书、状态、执行配置、报告、检查结论（含检查命令输出末尾）、审查结论、分支与提交、注记与事件时间线。执行者与审查者只能看自己的任务（task 可省）。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "task": { "type": "integer", "description": "任务序号（#seq）" }
+        }
+      }
+    },
+    {
+      "name": "task_update",
+      "description": "改任务的优先级、依赖或标题；任务书只能在 ready / queued / blocked 时改（传完整的六节，覆盖原任务书）。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task"],
+        "properties": {
+          "task": { "type": "integer" },
+          "title": { "type": "string" },
+          "priority": { "type": "integer" },
+          "depends_on": { "type": "array", "items": { "type": "integer" } },
+          "spec": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["goal", "acceptance"],
+            "properties": {
+              "background": { "type": "string" },
+              "goal": { "type": "string" },
+              "acceptance": { "type": "array", "items": { "type": "string" } },
+              "scope": { "type": "array", "items": { "type": "string" } },
+              "forbidden": { "type": "array", "items": { "type": "string" } },
+              "assumptions": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "task_cancel",
+      "description": "取消一个没结束的任务：执行 / 审查对话关掉，worktree 与未提交的改动一并丢弃。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task", "reason"],
+        "properties": {
+          "task": { "type": "integer" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "task_approve",
+      "description": "替用户确认推送（任务在 approving：已通过并提交，等用户确认后合入推送）。只在用户明确同意后调用。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task"],
+        "properties": {
+          "task": { "type": "integer" }
+        }
+      }
+    },
+    {
+      "name": "task_note",
+      "description": "在任务上留注记，主对话与编排对话都读得到：主对话用它答复澄清（编排对话随即收到 task_note），编排对话用它向主对话提澄清。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task", "note"],
+        "properties": {
+          "task": { "type": "integer" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "profiles_list",
+      "description": "列出启用的执行配置：id、名称、工具、启动方式、模型、思考强度与描述（擅长什么、成本、何时用）。派任务时按它选。",
+      "inputSchema": { "type": "object", "additionalProperties": false, "properties": {} }
+    },
+    {
+      "name": "task_dispatch",
+      "description": "派一个 ready（或 blocked）的任务：选执行配置、可给执行者补充说明，必须带一句理由（任务面板显示）。并发满了自动排队；依赖没完成的等依赖完成。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task", "profile_id", "reason"],
+        "properties": {
+          "task": { "type": "integer" },
+          "profile_id": { "type": "string", "description": "profiles_list 里的 id" },
+          "extra": { "type": "string", "description": "给执行者的补充说明（可选）" },
+          "reason": { "type": "string", "description": "为什么这样派（一句话）" }
+        }
+      }
+    },
+    {
+      "name": "task_request_fix",
+      "description": "让执行者按反馈返修（验证完成、合入冲突或阻塞的任务）：反馈作为下一条指令投给同一段执行对话，返修轮次加一；到上限时拒绝。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task", "feedback"],
+        "properties": {
+          "task": { "type": "integer" },
+          "feedback": { "type": "string", "description": "具体、可执行的修改要求" }
+        }
+      }
+    },
+    {
+      "name": "task_accept",
+      "description": "通过验证完成的任务：检查必须通过；审查没给 approve 时必须写 reason。之后系统提交（提交说明取 commit_message，缺省用执行者的建议）、按推送策略等用户确认或直接合入推送；research 型任务直接完成。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task", "commit_message"],
+        "properties": {
+          "task": { "type": "integer" },
+          "commit_message": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "task_block",
+      "description": "阻塞任务（需要人决定）：主对话会收到并与用户商量；带 question 时是澄清请求。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task", "reason"],
+        "properties": {
+          "task": { "type": "integer" },
+          "reason": { "type": "string" },
+          "question": { "type": "string", "description": "要问用户的问题（可选）" }
+        }
+      }
+    },
+    {
+      "name": "task_retry",
+      "description": "重试：执行失败或已阻塞的任务重新拉起执行对话（可换执行配置，换了就开新对话、worktree 与改动保留）；推送失败的重新合入推送。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task"],
+        "properties": {
+          "task": { "type": "integer" },
+          "profile_id": { "type": "string", "description": "换用的执行配置（可选）" }
+        }
+      }
+    },
+    {
+      "name": "task_report",
+      "description": "交这一轮的结构化报告（交完就结束这一轮，系统随即开始验证）。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["summary"],
+        "properties": {
+          "summary": { "type": "string", "description": "做了什么" },
+          "verification": { "type": "string", "description": "跑过的验证与结果" },
+          "assumptions": { "type": "string", "description": "做了哪些假设" },
+          "commit_message": { "type": "string", "description": "建议的提交说明" }
+        }
+      }
+    },
+    {
+      "name": "review_verdict",
+      "description": "给出审查结论（给完即结束）。verdict：approve（可以合入）/ reject（需要返修）。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["verdict", "summary"],
+        "properties": {
+          "verdict": { "type": "string", "enum": ["approve", "reject"] },
+          "summary": { "type": "string" },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["issue"],
+              "properties": {
+                "severity": { "type": "string", "enum": ["blocker", "major", "minor"] },
+                "file": { "type": "string" },
+                "line": { "type": "integer" },
+                "issue": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

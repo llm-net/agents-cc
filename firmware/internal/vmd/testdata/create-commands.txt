@@ -1,0 +1,21 @@
+ip addr replace 10.231.250.1/24 dev llmgate-vm0
+ip link set dev llmgate-vm0 up
+nft -f -
+nft -f -
+cp --reflink=auto --sparse=always /var/lib/llmgate-vmd/images/2609291200-ab12/rootfs.ext4 /var/lib/llmgate-vmd/vms/gold0001/system.ext4.new
+mke2fs -t ext4 -F -q -m 0 -L llmgate-data -E lazy_itable_init=1,lazy_journal_init=1,root_owner=0:0 -d /run/llmgate-vmd/seed-gold0001-N/home /var/lib/llmgate-vmd/vms/gold0001/data.ext4
+systemctl daemon-reload
+systemctl enable llmgate-vm@gold0001.service
+systemctl reset-failed llmgate-vm@gold0001.service
+systemctl start llmgate-vm@gold0001.service
+ip addr replace 10.231.250.1/24 dev llmgate-vm0
+ip link set dev llmgate-vm0 up
+nft -f -
+nft -f -
+ip tuntap add dev lgvmgold0001 mode tap user 1900000000 group 1900000000
+ip link set dev lgvmgold0001 master llmgate-vm0
+ip link set dev lgvmgold0001 up
+bridge link set dev lgvmgold0001 isolated on
+ip neigh replace 10.231.250.2 lladdr 06:00:0a:e7:fa:02 dev llmgate-vm0 nud permanent
+ip link del dev lgvmgold0001
+ip neigh del 10.231.250.2 dev llmgate-vm0

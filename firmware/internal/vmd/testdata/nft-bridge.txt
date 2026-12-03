@@ -1,0 +1,21 @@
+table bridge llmgate_vm
+delete table bridge llmgate_vm
+table bridge llmgate_vm {
+	chain guest_abcd1234 {
+		ether saddr != 06:00:0a:e7:fa:02 drop
+		ether type ip ip saddr 10.231.250.2 accept
+		ether type arp arp hlen 6 arp plen 4 arp saddr ether 06:00:0a:e7:fa:02 arp saddr ip { 0.0.0.0, 10.231.250.2 } accept
+		drop
+	}
+	chain guest_efgh5678 {
+		ether saddr != 06:00:0a:e7:fa:03 drop
+		ether type ip ip saddr 10.231.250.3 accept
+		ether type arp arp hlen 6 arp plen 4 arp saddr ether 06:00:0a:e7:fa:03 arp saddr ip { 0.0.0.0, 10.231.250.3 } accept
+		drop
+	}
+	chain prerouting {
+		type filter hook prerouting priority -200; policy accept;
+		iifname vmap { "lgvmabcd1234" : jump guest_abcd1234, "lgvmefgh5678" : jump guest_efgh5678 }
+		iifname "lgvm*" drop
+	}
+}

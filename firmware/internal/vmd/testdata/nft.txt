@@ -1,0 +1,26 @@
+table inet llmgate_vm
+delete table inet llmgate_vm
+table inet llmgate_vm {
+	chain input {
+		type filter hook input priority 0; policy accept;
+		iifname "llmgate-vm0" ct state established,related accept
+		iifname "llmgate-vm0" drop
+	}
+	chain forward {
+		type filter hook forward priority 0; policy accept;
+		iifname "llmgate-vm0" oifname "llmgate-vm0" drop
+		iifname "llmgate-vm0" ip daddr 169.254.169.254 drop
+		iifname "llmgate-vm0" ip saddr 172.30.250.0/24 accept
+		iifname "llmgate-vm0" drop
+		oifname "llmgate-vm0" ct state established,related accept
+		oifname "llmgate-vm0" drop
+	}
+	chain output {
+		type filter hook output priority 0; policy accept;
+		oifname "llmgate-vm0" tcp dport 22 accept
+	}
+	chain postrouting {
+		type nat hook postrouting priority 100; policy accept;
+		ip saddr 172.30.250.0/24 oifname != "llmgate-vm0" masquerade
+	}
+}

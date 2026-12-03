@@ -1,0 +1,19 @@
+[Unit]
+Description=llmgate-vmd — Agents Gate Firecracker node daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/llmgate-vmd serve --config-dir /etc/llmgate-vmd
+Restart=always
+RestartSec=2
+RuntimeDirectory=llmgate-vmd
+RuntimeDirectoryMode=0711
+StateDirectory=llmgate-vmd
+StateDirectoryMode=0700
+KillMode=mixed
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

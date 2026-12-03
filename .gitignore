@@ -1,0 +1,35 @@
+# Build output and dependencies
+/firmware/bin/
+/gate/gate
+firmware/internal/gatehelper/assets/*
+!firmware/internal/gatehelper/assets/.gitkeep
+firmware/internal/devhost/assets/*
+!firmware/internal/devhost/assets/.gitkeep
+firmware/internal/ui/uidist/*
+!firmware/internal/ui/uidist/.gitkeep
+node_modules/
+*.tsbuildinfo
+*.test
+coverage.out
+*.coverprofile
+*.prof
+
+# Local configuration, runtime data, and credentials.
+*.local.yaml
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.cf-token*
+.github-token*
+.component-signing-key*
+/data/
+/firmware/data/
+
+# Editor and OS files.
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

@@ -1,0 +1,8 @@
+systemctl disable --now llmgate-vmd.service
+systemctl disable --now llmgate-vm-ingress.service
+nft delete table inet llmgate_vm
+nft delete table bridge llmgate_vm
+ip link del dev llmgate-vm0
+userdel llmgate-vm-ingress
+groupdel llmgate-vm-ingress
+systemctl daemon-reload
