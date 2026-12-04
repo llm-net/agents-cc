@@ -13,7 +13,7 @@ You normally don't download anything here by hand. An Agents Gate device verifie
 
 ## What's in the image
 
-Versions below are those of release `2610061825-da9f`. Each release's complete package list (name, version, source package and source version) is its `rootfs.packages.txt` asset, and the exact kernel configuration is `kernel.config`.
+The versions below match the published image. Its `rootfs.packages.txt` lists each binary package and source package with their exact versions. The kernel configuration is in `kernel.config`. [Release vm-image-2612040327-e238](https://github.com/llm-net/agents-cc/releases/tag/vm-image-2612040327-e238)
 
 ### Kernel
 

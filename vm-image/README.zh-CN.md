@@ -13,7 +13,7 @@ Agents Gate 可以把一台 x86-64 Linux 主机纳管为 Firecracker 节点（�
 
 ## 镜像内容
 
-下列版本对应 Release `2610061825-da9f`；每个版本的完整包清单（包名、版本、源码包与源码版本）是该 Release 的 `rootfs.packages.txt`，实际内核配置是 `kernel.config`。
+下列版本与发布的镜像一致。附件 `rootfs.packages.txt` 列出了每个二进制包及其源码包的名称和确切版本，`kernel.config` 保存了实际编译使用的内核配置。[Release vm-image-2612040327-e238](https://github.com/llm-net/agents-cc/releases/tag/vm-image-2612040327-e238)
 
 ### 内核
 
