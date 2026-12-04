@@ -433,18 +433,8 @@ main() {
     else
       say "官网索引不可用，改用 GitHub 最新 Release"
       release_files=$REPO_URL/releases/latest/download
-      status=$(curl -sSL --retry 3 -m 60 -w '%{http_code}' -o "$tmp/SHA256SUMS" "$release_files/SHA256SUMS") \
+      curl -fsSL --retry 3 -m 60 -o "$tmp/SHA256SUMS" "$release_files/SHA256SUMS" \
         || die '下载 SHA256SUMS 失败'
-      case $status in
-        200) ;;
-        404)
-          # 统一发布仓首次上架固件之前，使用原固件发布仓的正式版。
-          release_files=https://github.com/llm-net/llm-gate/releases/latest/download
-          curl -fsSL --retry 3 -m 60 -o "$tmp/SHA256SUMS" "$release_files/SHA256SUMS" \
-            || die '下载 SHA256SUMS 失败'
-          ;;
-        *) die "下载 SHA256SUMS 失败（HTTP $status）" ;;
-      esac
       sum=$(awk -v n="$ASSET" '$2 == n {print $1}' "$tmp/SHA256SUMS")
       [ -n "$sum" ] || die 'SHA256SUMS 里没有固件条目'
       url=$release_files/$ASSET
